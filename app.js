@@ -1,5 +1,4 @@
+const message = "Hello, secure application!";
 
-const userInput = "console.log('Unsafe operation')";
+console.log(message);
 
-
-eval(userInput);
