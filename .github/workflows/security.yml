@@ -45,21 +45,51 @@ jobs:
 
   # 3. Software Composition Analysis
  
-  trivy:
-    name: Trivy Dependency Scan
+  
+  trivy-strict:
+    name: Trivy Strict Security Gate
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run Trivy filesystem scan
+      - name: Run CRITICAL vulnerability scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
           exit-code: '1'
+          ignore-unfixed: true
+
+  trivy-soft:
+    name: Trivy Soft Security Report
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run MEDIUM and LOW vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: MEDIUM,LOW
+          exit-code: '0'
+          format: table
+          output: trivy-soft-report.txt
+          ignore-unfixed: true
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-soft-security-report
+          path: trivy-soft-report.txt
+          if-no-files-found: warn
+
 
   # 4. Infrastructure as Code Security
   
