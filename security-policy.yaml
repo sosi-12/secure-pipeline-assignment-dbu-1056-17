@@ -1,0 +1,23 @@
+
+# Security Policy
+
+security_policy:
+  name: "Secure CI/CD Security Policy"
+
+  hard_gate:
+    enabled: true
+    severity:
+      - CRITICAL
+    action: fail_pipeline
+
+  soft_gate:
+    enabled: true
+    severity:
+      - MEDIUM
+      - LOW
+    action: report_only
+
+  exceptions:
+    - vulnerability: CVE-2020-8203
+      reason: "Temporary assignment exception for a known dependency vulnerability."
+      expires: "2027-01-21"

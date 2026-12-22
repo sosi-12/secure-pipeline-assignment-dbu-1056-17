@@ -1,3 +1,4 @@
+
 name: Security Pipeline
 
 on:
@@ -8,8 +9,11 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  security-events: write
 
 jobs:
+
+  # 1. Detect exposed secrets
   gitleaks:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
@@ -25,3 +29,81 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # 2. Static Application Security Testing
+  semgrep:
+    name: Semgrep SAST Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/security-audit
+
+  # 3. Software Composition Analysis
+ 
+  
+  trivy-strict:
+    name: Trivy Strict Security Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run CRITICAL vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+  trivy-soft:
+    name: Trivy Soft Security Report
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run MEDIUM and LOW vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: MEDIUM,LOW
+          exit-code: '0'
+          format: table
+          output: trivy-soft-report.txt
+          ignore-unfixed: true
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-soft-security-report
+          path: trivy-soft-report.txt
+          if-no-files-found: warn
+
+
+  # 4. Infrastructure as Code Security
+  
+  checkov:
+    name: Checkov IaC Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform
+          soft_fail: false
+          skip_check: CKV2_AWS_62,CKV_AWS_18,CKV_AWS_21,CKV_AWS_144,CKV_AWS_145,CKV2_AWS_61
